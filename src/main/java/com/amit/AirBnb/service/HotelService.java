@@ -4,6 +4,8 @@ package com.amit.AirBnb.service;
 import com.amit.AirBnb.dto.HotelDto;
 import com.amit.AirBnb.dto.HotelInfoDto;
 
+import java.util.List;
+
 public interface HotelService {
     HotelDto createNewHotel(HotelDto hotelDto);
 
@@ -16,4 +18,6 @@ public interface HotelService {
     void activateHotel(Long hotelId);
 
     HotelInfoDto getHotelInfoById(Long hotelID);
+
+    List<HotelDto> getAllHotels();
 }

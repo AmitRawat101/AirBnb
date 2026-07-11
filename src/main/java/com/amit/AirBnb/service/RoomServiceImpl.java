@@ -20,6 +20,8 @@ import org.springframework.ui.ModelMap;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import static com.amit.AirBnb.util.AppUtils.getCurrentUser;
+
 
 @Service
 @RequiredArgsConstructor
@@ -82,5 +84,29 @@ public class RoomServiceImpl implements  RoomService {
     }
         inventoryService.deleteAllInventories(room);
         roomRepository.deleteById(roomId);
+    }
+    @Override
+    @org.springframework.transaction.annotation.Transactional
+    public RoomDto updateRoomById(Long hotelId, Long roomId, RoomDto roomDto) {
+        log.info("Updating the room with ID: {}", roomId);
+        Hotel hotel = hotelRepository
+                .findById(hotelId)
+                .orElseThrow(() -> new ResourceNotFoundException("Hotel not found with ID: "+hotelId));
+
+        User user = getCurrentUser();
+        if(!user.equals(hotel.getOwner())) {
+            throw new UnAuthorisedException("This user does not own this hotel with id: "+hotelId);
+        }
+
+        Room room = roomRepository.findById(roomId)
+                .orElseThrow(() -> new ResourceNotFoundException("Room not found with ID: "+roomId));
+
+        modelMapper.map(roomDto, room);
+        room.setId(roomId);
+
+//        TODO: if price or inventory is updated, then update the inventory for this room
+        room = roomRepository.save(room);
+
+        return modelMapper.map(room, RoomDto.class);
     }
 }

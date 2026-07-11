@@ -1,5 +1,6 @@
 package com.amit.AirBnb.entity;
 
+import com.amit.AirBnb.entity.enums.Gender;
 import com.amit.AirBnb.entity.enums.Role;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -7,9 +8,8 @@ import lombok.Setter;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Objects;
 import java.util.Set;
@@ -30,6 +30,10 @@ public class User implements UserDetails {
     @Column(nullable = false)
     private String password;
 
+    private LocalDate dateOfBirth;
+
+    @Enumerated(EnumType.STRING)
+    private Gender gender;
 
     private String name;
 
@@ -51,13 +55,15 @@ public class User implements UserDetails {
 
     @Override
     public boolean equals(Object o) {
-        if (o == null || getClass() != o.getClass()) return false;
-        User user = (User) o;
-        return Objects.equals(id, user.id);
+        if (this == o) return true;
+        if (!(o instanceof User user)) return false;
+        return Objects.equals(getId(), user.getId());
     }
 
     @Override
     public int hashCode() {
         return Objects.hashCode(id);
     }
+
+
 }

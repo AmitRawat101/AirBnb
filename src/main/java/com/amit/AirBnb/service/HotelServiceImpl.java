@@ -8,6 +8,7 @@ import com.amit.AirBnb.entity.Room;
 import com.amit.AirBnb.entity.User;
 import com.amit.AirBnb.exception.ResourceNotFoundException;
 import com.amit.AirBnb.exception.UnAuthorisedException;
+import com.amit.AirBnb.repository.HotelMinPriceRepository;
 import com.amit.AirBnb.repository.HotelRepository;
 import com.amit.AirBnb.repository.RoomRepository;
 import lombok.NoArgsConstructor;
@@ -21,6 +22,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.stream.Collectors;
+
+import static com.amit.AirBnb.util.AppUtils.getCurrentUser;
 
 
 @Service
@@ -32,7 +36,7 @@ public class HotelServiceImpl implements  HotelService {
     private final HotelRepository hotelRepository;
     private final InventoryService inventoryService;
     private final RoomRepository roomRepository;
-
+private final HotelMinPriceRepository hotelMinPriceRepository;
     @Override
     public HotelDto createNewHotel(HotelDto hotelDto) {
         Hotel hotel = modelMapper.map(hotelDto, Hotel.class);
@@ -51,8 +55,10 @@ public class HotelServiceImpl implements  HotelService {
                 .orElseThrow(() -> new ResourceNotFoundException("Hotel not found with ID: " + id));
 
         User user=(User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-        if(!user.equals(hotel.getOwner())) {
-            throw new UnAuthorisedException("This user does not own this hotel with id: "+id);
+        if(!user.getId().equals(hotel.getOwner().getId())) {
+            throw new UnAuthorisedException(
+                    "This user does not own this hotel with id: " + id
+            );
         }
 
         return modelMapper.map(hotel, HotelDto.class);
@@ -90,7 +96,10 @@ public class HotelServiceImpl implements  HotelService {
             inventoryService.deleteAllInventories(room);
             roomRepository.deleteById(room.getId());
         }
+        hotelMinPriceRepository.deleteByHotel(hotel);
 
+        // Step 3: Hotel delete karo
+        hotelRepository.deleteById(id);
         hotelRepository.deleteById(id);
 
     }
@@ -126,6 +135,17 @@ public class HotelServiceImpl implements  HotelService {
                 .toList();
 
         return new HotelInfoDto(modelMapper.map(hotel, HotelDto.class), rooms);
+    }
+    @Override
+    public List<HotelDto> getAllHotels() {
+        User user = getCurrentUser();
+        log.info("Getting all hotels for the admin user with ID: {}", user.getId());
+        List<Hotel> hotels = hotelRepository.findByOwner(user);
+
+        return hotels
+                .stream()
+                .map((element) -> modelMapper.map(element, HotelDto.class))
+                .collect(Collectors.toList());
     }
 
 }

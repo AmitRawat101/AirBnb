@@ -1,8 +1,11 @@
 package com.amit.AirBnb.controller;
 
 
+import com.amit.AirBnb.dto.BookingDto;
 import com.amit.AirBnb.dto.HotelDto;
+import com.amit.AirBnb.dto.HotelReportDto;
 import com.amit.AirBnb.entity.Hotel;
+import com.amit.AirBnb.service.BookingService;
 import com.amit.AirBnb.service.HotelServiceImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -11,13 +14,16 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
+import java.util.List;
+
 @RestController
 @RequestMapping("/admin/hotels")
 @RequiredArgsConstructor
 @Slf4j
 public class HotelController {
     private final HotelServiceImpl hotelService;
-
+    private final BookingService bookingService;
     @PostMapping
     public ResponseEntity<HotelDto>  createNewHotel(@RequestBody HotelDto hotelDto){
         log.info("Attempting to create a new hotel with name: "+hotelDto.getName());
@@ -45,5 +51,25 @@ public class HotelController {
     public ResponseEntity<Void> activateHotel(@PathVariable Long hotelId) {
         hotelService.activateHotel(hotelId);
         return ResponseEntity.noContent().build();
+    }
+    @GetMapping
+    public ResponseEntity<List<HotelDto>> getAllHotels() {
+        return ResponseEntity.ok(hotelService.getAllHotels());
+    }
+
+    @GetMapping("/{hotelId}/bookings")
+    public ResponseEntity<List<BookingDto>> getAllBookingsByHotelId(@PathVariable Long hotelId) {
+        return ResponseEntity.ok(bookingService.getAllBookingsByHotelId(hotelId));
+    }
+
+    @GetMapping("/{hotelId}/reports")
+    public ResponseEntity<HotelReportDto> getHotelReport(@PathVariable Long hotelId,
+                                                         @RequestParam(required = false) LocalDate startDate,
+                                                         @RequestParam(required = false) LocalDate endDate) {
+
+        if (startDate == null) startDate = LocalDate.now().minusMonths(1);
+        if (endDate == null) endDate = LocalDate.now();
+
+        return ResponseEntity.ok(bookingService.getHotelReport(hotelId, startDate, endDate));
     }
 }
